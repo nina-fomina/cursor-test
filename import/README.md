@@ -55,6 +55,21 @@ python3 import/meteor_import.py \
   --confirm-create
 ```
 
+## Импорт только оставшихся строк
+
+Если часть строк уже была загружена в тестовых прогонах, можно пропустить первые записи по категориям:
+
+```bash
+python3 import/meteor_import.py \
+  --skip-category problems=5 \
+  --skip-category charging=4 \
+  --skip-category robots=5 \
+  --skip-category printers=5 \
+  --skip-category peripherals=5
+```
+
+Это удобно для запуска "оставшихся данных" после sample-импорта.
+
 Если нужно отправлять уведомления:
 
 ```bash

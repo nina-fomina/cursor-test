@@ -354,6 +354,16 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="Limit import to the first N rows in each detected category.",
     )
     parser.add_argument(
+        "--skip-category",
+        action="append",
+        default=[],
+        metavar="CATEGORY=N",
+        help=(
+            "Skip the first N rows for a category before sampling/importing. "
+            "Can be passed multiple times, e.g. --skip-category problems=5."
+        ),
+    )
+    parser.add_argument(
         "--no-validate",
         action="store_true",
         help="Skip POST /form validation requests.",
@@ -385,6 +395,32 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
 def ensure_create_is_confirmed(args: argparse.Namespace) -> None:
     if args.create and not args.confirm_create:
         raise SystemExit("--create requires --confirm-create")
+
+
+def parse_skip_category_args(raw_items: Sequence[str]) -> Dict[str, int]:
+    result: Dict[str, int] = {}
+    for raw in raw_items:
+        if "=" not in raw:
+            raise SystemExit(
+                f"Invalid --skip-category value {raw!r}. Expected format CATEGORY=N."
+            )
+        category, count_str = raw.split("=", 1)
+        category = category.strip()
+        if category not in CATEGORY_LABELS:
+            allowed = ", ".join(sorted(CATEGORY_LABELS))
+            raise SystemExit(
+                f"Unknown category {category!r} in --skip-category. Allowed: {allowed}"
+            )
+        try:
+            count = int(count_str)
+        except ValueError as exc:
+            raise SystemExit(
+                f"Invalid skip count {count_str!r} in --skip-category {raw!r}"
+            ) from exc
+        if count < 0:
+            raise SystemExit(f"Skip count must be >= 0 in --skip-category {raw!r}")
+        result[category] = count
+    return result
 
 
 def discover_csv_files(args: argparse.Namespace) -> List[Path]:
@@ -455,6 +491,19 @@ def sample_rows(grouped_rows: Dict[str, List[CsvRow]], sample_per_category: int)
     for category, rows in grouped_rows.items():
         sampled[category] = rows[:sample_per_category]
     return sampled
+
+
+def skip_rows(
+    grouped_rows: Dict[str, List[CsvRow]],
+    skip_counts: Dict[str, int],
+) -> Dict[str, List[CsvRow]]:
+    if not skip_counts:
+        return grouped_rows
+    skipped: Dict[str, List[CsvRow]] = {}
+    for category, rows in grouped_rows.items():
+        skip = skip_counts.get(category, 0)
+        skipped[category] = rows[skip:]
+    return skipped
 
 
 def parse_date(value: str) -> Optional[str]:
@@ -851,6 +900,7 @@ def write_report(records: Sequence[ImportRecord], args: argparse.Namespace) -> P
         "generated_at_utc": timestamp,
         "mode": mode,
         "sample_per_category": args.sample_per_category,
+        "skip_category": parse_skip_category_args(args.skip_category),
         "validate": not args.no_validate,
         "create": args.create,
         "counts_by_status": {},
@@ -904,8 +954,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not api_key:
         raise SystemExit(f"Environment variable {args.api_key_env} is not set")
 
+    skip_counts = parse_skip_category_args(args.skip_category)
     csv_paths = discover_csv_files(args)
     grouped_rows = load_rows(csv_paths)
+    grouped_rows = skip_rows(grouped_rows, skip_counts)
     grouped_rows = sample_rows(grouped_rows, args.sample_per_category)
 
     client = OpenProjectClient(args.api_url, api_key)
