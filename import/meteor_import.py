@@ -469,6 +469,27 @@ def parse_date(value: str) -> Optional[str]:
     return None
 
 
+def set_date_field(
+    payload: Dict[str, Any],
+    row: CsvRow,
+    record: ImportRecord,
+    target_field: str,
+    *source_columns: str,
+) -> None:
+    for source_column in source_columns:
+        raw = row.get(source_column)
+        if not raw:
+            continue
+        parsed = parse_date(raw)
+        if parsed:
+            payload[target_field] = parsed
+            return
+        record.warnings.append(
+            f"date-warning: could not parse '{raw}' from '{source_column}' for '{target_field}'"
+        )
+        return
+
+
 def parse_model_and_serial(value: str) -> Tuple[str, Optional[str]]:
     raw = value.strip()
     if not raw:
@@ -664,15 +685,10 @@ def build_ci_payload(row: CsvRow, lookups: Lookups, project_id: int) -> ImportRe
         description = join_description(row.get("Описание"), row.get("Комментарий"))
         if description:
             payload["description"] = markdown_field(description)
-        for source_column, target_field in [
-            ("Дата поставки заказчику", "customField211"),
-            ("Дата ввода в эксплуатацию", "customField212"),
-            ("Окончание гарантии", "customField213"),
-            ("Дата устаревания", "customField214"),
-        ]:
-            parsed_date = parse_date(row.get(source_column))
-            if parsed_date:
-                payload[target_field] = parsed_date
+        set_date_field(payload, row, record, "customField211", "Дата поставки заказчику")
+        set_date_field(payload, row, record, "customField212", "Дата ввода в эксплуатацию")
+        set_date_field(payload, row, record, "customField213", "Окончание гарантии")
+        set_date_field(payload, row, record, "customField214", "Дата устаревания")
     elif row.category == CATEGORY_ROBOTS:
         model_raw = row.get("Модель")
         model_name = ROBOT_MODEL_MAP.get(model_raw, model_raw)
@@ -703,14 +719,16 @@ def build_ci_payload(row: CsvRow, lookups: Lookups, project_id: int) -> ImportRe
         description = join_description(row.get("Описание"), row.get("Комментарий"))
         if description:
             payload["description"] = markdown_field(description)
-        for source_column, target_field in [
-            ("Дата поставки Заказчику", "customField211"),
-            ("Дата ввода в эксплуатацию", "customField212"),
-            ("Окончание гарантии", "customField213"),
-        ]:
-            parsed_date = parse_date(row.get(source_column))
-            if parsed_date:
-                payload[target_field] = parsed_date
+        set_date_field(
+            payload,
+            row,
+            record,
+            "customField211",
+            "Дата поставки Заказчику",
+            "Дата поставки заказчику",
+        )
+        set_date_field(payload, row, record, "customField212", "Дата ввода в эксплуатацию")
+        set_date_field(payload, row, record, "customField213", "Окончание гарантии")
     elif row.category == CATEGORY_PRINTERS:
         brand_name = row.get("Бренд->Название")
         if brand_name:
@@ -724,15 +742,10 @@ def build_ci_payload(row: CsvRow, lookups: Lookups, project_id: int) -> ImportRe
             payload["customField208"] = row.get("Расположение->Название")
         if row.get("Описание"):
             payload["description"] = markdown_field(row.get("Описание"))
-        for source_column, target_field in [
-            ("Дата приобретения", "customField211"),
-            ("Дата ввода в эксплуатацию", "customField212"),
-            ("Окончание гарантии", "customField213"),
-            ("Дата устаревания", "customField214"),
-        ]:
-            parsed_date = parse_date(row.get(source_column))
-            if parsed_date:
-                payload[target_field] = parsed_date
+        set_date_field(payload, row, record, "customField211", "Дата приобретения")
+        set_date_field(payload, row, record, "customField212", "Дата ввода в эксплуатацию")
+        set_date_field(payload, row, record, "customField213", "Окончание гарантии")
+        set_date_field(payload, row, record, "customField214", "Дата устаревания")
     elif row.category == CATEGORY_PERIPHERALS:
         brand_name = row.get("Бренд->Название")
         if brand_name:
@@ -746,15 +759,10 @@ def build_ci_payload(row: CsvRow, lookups: Lookups, project_id: int) -> ImportRe
             payload["customField208"] = row.get("Расположение->Название")
         if row.get("Описание"):
             payload["description"] = markdown_field(row.get("Описание"))
-        for source_column, target_field in [
-            ("Дата приобретения", "customField211"),
-            ("Дата ввода в эксплуатацию", "customField212"),
-            ("Окончание гарантии", "customField213"),
-            ("Дата устаревания", "customField214"),
-        ]:
-            parsed_date = parse_date(row.get(source_column))
-            if parsed_date:
-                payload[target_field] = parsed_date
+        set_date_field(payload, row, record, "customField211", "Дата приобретения")
+        set_date_field(payload, row, record, "customField212", "Дата ввода в эксплуатацию")
+        set_date_field(payload, row, record, "customField213", "Окончание гарантии")
+        set_date_field(payload, row, record, "customField214", "Дата устаревания")
     else:
         record.errors.append(f"unsupported CI category: {row.category}")
 
