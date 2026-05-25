@@ -20,7 +20,7 @@ import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from urllib import error, parse, request
@@ -834,7 +834,7 @@ def process_records(
 
 
 def write_report(records: Sequence[ImportRecord], args: argparse.Namespace) -> Path:
-    timestamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     mode = "create" if args.create else "dry-run"
     out_dir = args.report_root / f"{timestamp}-{mode}"
     out_dir.mkdir(parents=True, exist_ok=True)
