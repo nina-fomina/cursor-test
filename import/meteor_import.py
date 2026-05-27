@@ -574,6 +574,17 @@ def join_description(description: str, comment: str) -> str:
     return "\n\n".join(parts)
 
 
+def format_ci_subject(subject: str, organization: str) -> str:
+    base_subject = subject.strip()
+    org = organization.strip()
+    if not base_subject or not org:
+        return base_subject
+    prefix = f"[{org}] "
+    if base_subject.startswith(prefix):
+        return base_subject
+    return f"{prefix}{base_subject}"
+
+
 def set_link(
     links: Dict[str, Any],
     field_name: str,
@@ -682,7 +693,8 @@ def build_ci_payload(row: CsvRow, lookups: Lookups, project_id: int) -> ImportRe
         category=row.category,
         row_number=row.row_number,
     )
-    subject = row.get("Название")
+    organization = row.get("Организация->Название")
+    subject = format_ci_subject(row.get("Название"), organization)
     record.subject = subject
     if not subject:
         record.errors.append("missing subject")
@@ -700,7 +712,6 @@ def build_ci_payload(row: CsvRow, lookups: Lookups, project_id: int) -> ImportRe
     ci_type = CI_TYPE_BY_CATEGORY[row.category]
     set_link(links, "customField186", lookups.ci_types, ci_type, record, required=True)
 
-    organization = row.get("Организация->Название")
     if organization:
         set_link(
             links,
