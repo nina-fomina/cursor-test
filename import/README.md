@@ -111,7 +111,7 @@ import/output/<timestamp>-create/
 ## Поведение по умолчанию
 
 - `Проблема`:
-  - `Название` -> `subject`
+  - `Название + Номер` -> `subject` в формате `Название [Номер]`
   - `Описание` -> `customField187` / `customField222`
   - `Продукт` -> `_links.customField186`
   - `Приоритет` -> `_links.priority`

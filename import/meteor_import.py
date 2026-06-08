@@ -585,6 +585,17 @@ def format_ci_subject(subject: str, organization: str) -> str:
     return f"{prefix}{base_subject}"
 
 
+def format_problem_subject(subject: str, source_number: str) -> str:
+    base_subject = subject.strip()
+    number = source_number.strip()
+    if not base_subject or not number:
+        return base_subject
+    suffix = f" [{number}]"
+    if base_subject.endswith(suffix):
+        return base_subject
+    return f"{base_subject}{suffix}"
+
+
 def set_link(
     links: Dict[str, Any],
     field_name: str,
@@ -620,7 +631,7 @@ def build_problem_payload(row: CsvRow, lookups: Lookups, project_id: int) -> Imp
         category=row.category,
         row_number=row.row_number,
     )
-    subject = row.get("Название")
+    subject = format_problem_subject(row.get("Название"), row.get("Номер"))
     record.subject = subject
     if not subject:
         record.errors.append("missing subject")
