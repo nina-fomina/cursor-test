@@ -575,7 +575,7 @@ def join_description(description: str, comment: str) -> str:
 
 
 def format_ci_subject(subject: str, organization: str) -> str:
-    base_subject = subject.strip()
+    base_subject = subject.strip().replace("_VSHK", "")
     org = organization.strip()
     if not base_subject or not org:
         return base_subject
